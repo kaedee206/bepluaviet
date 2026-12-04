@@ -58,3 +58,11 @@ public record OrderDetailDto(
     DateTime UpdatedAt,
     List<OrderItemDto> Items,
     List<OrderStatusHistoryDto> StatusHistories);
+
+public record OrderNotificationDto(
+    Guid OrderId,
+    string OrderCode,
+    string CustomerName,
+    string Status,
+    string Message,
+    DateTime UpdatedAt);

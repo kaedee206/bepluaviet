@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>He thong Dat mon &amp; Xu ly Bep</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>Dat Mon &amp; Theo Doi Don Bep</h1>
+    <div class="topbar-right">
+      <nav class="tabs">
+        <button id="tab-order" class="tab active" type="button">Dat mon &amp; Don hang</button>
+        <button id="tab-kitchen" class="tab" type="button">Bang trang thai Bep</button>
+      </nav>
+      <span id="ws-status" class="ws-badge disconnected">Realtime: Dang ket noi...</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="view-order">
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Thuc don</h2>
+            <select id="category-filter">
+              <option value="">Tat ca danh muc</option>
+              <option value="Main">Main</option>
+              <option value="Side">Side</option>
+              <option value="Drink">Drink</option>
+            </select>
+          </div>
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Mon an</th>
+                <th>Gia</th>
+                <th>Che bien</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="menu-body"></tbody>
+          </table>
+        </div>
+
+        <div class="panel">
+          <h2>Tao don dat mon</h2>
+          <form id="order-form" class="form">
+            <label>
+              Ten khach hang *
+              <input id="customer-name" type="text" required placeholder="VD: Nguyen Van A" />
+            </label>
+            <label>
+              So dien thoai
+              <input id="customer-phone" type="text" placeholder="Tuy chon" />
+            </label>
+            <label>
+              Ghi chu
+              <input id="order-note" type="text" placeholder="VD: It cay, khong hanh" />
+            </label>
+
+            <div class="cart-box">
+              <h3>Gio hang</h3>
+              <ul id="cart-list" class="cart-list"></ul>
+              <div class="cart-total">Tong tien: <strong id="cart-total">0 d</strong></div>
+            </div>
+
+            <div id="form-error" class="error-msg" hidden></div>
+            <button type="submit" class="btn primary">Gui don dat mon</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Danh sach don hang</h2>
+            <div class="toolbar">
+              <select id="status-filter">
+                <option value="">Tat ca trang thai</option>
+                <option value="Pending">Pending</option>
+                <option value="Preparing">Preparing</option>
+                <option value="Ready">Ready</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+              <button id="refresh-orders" type="button" class="btn">Tai lai</button>
+            </div>
+          </div>
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Ma don</th>
+                <th>Khach hang</th>
+                <th>So mon</th>
+                <th>Trang thai</th>
+                <th>Luc dat</th>
+              </tr>
+            </thead>
+            <tbody id="orders-body"></tbody>
+          </table>
+        </div>
+
+        <div class="panel">
+          <h2>Chi tiet don hang</h2>
+          <div id="order-detail" class="empty">Chon mot don trong danh sach de xem chi tiet.</div>
+
+          <div class="log-box">
+            <h3>Thong bao Realtime</h3>
+            <ul id="realtime-log" class="log-list"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-kitchen" hidden>
+      <div class="board">
+        <div class="board-col">
+          <h3>Pending</h3>
+          <div id="col-Pending" class="board-list"></div>
+        </div>
+        <div class="board-col">
+          <h3>Preparing</h3>
+          <div id="col-Preparing" class="board-list"></div>
+        </div>
+        <div class="board-col">
+          <h3>Ready</h3>
+          <div id="col-Ready" class="board-list"></div>
+        </div>
+        <div class="board-col">
+          <h3>Cancelled</h3>
+          <div id="col-Cancelled" class="board-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="vendor/signalr.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
