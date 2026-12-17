@@ -2,6 +2,7 @@ using FoodOrder.Contracts;
 using FoodOrder.Data;
 using FoodOrder.Data.Entities;
 using Microsoft.EntityFrameworkCore;
+using FoodOrder.OrderApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,6 +10,7 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? throw new InvalidOperationException("Missing ConnectionStrings:Default");
 
 builder.Services.AddDbContext<AppDbContext>(opt => opt.UseNpgsql(connectionString));
+builder.Services.AddSingleton<OrderQueuePublisher>();
 builder.Services.AddCors(opt => opt.AddDefaultPolicy(p => p.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
 
 var app = builder.Build();
@@ -41,7 +43,7 @@ app.MapGet("/menu", async (string? category, bool? availableOnly, AppDbContext d
     return Results.Ok(items);
 });
 
-app.MapPost("/orders", async (CreateOrderRequest request, AppDbContext db, CancellationToken ct) =>
+app.MapPost("/orders", async (CreateOrderRequest request, AppDbContext db, OrderQueuePublisher queuePublisher, CancellationToken ct) =>
 {
     if (string.IsNullOrWhiteSpace(request.CustomerName))
         return Results.BadRequest(new { error = "CustomerName is required." });
@@ -117,6 +119,9 @@ app.MapPost("/orders", async (CreateOrderRequest request, AppDbContext db, Cance
 
     db.Orders.Add(order);
     await db.SaveChangesAsync(ct);
+
+    await queuePublisher.EnqueueOrderAsync(
+        new OrderQueuedMessage(order.Id, order.OrderCode, order.CustomerName, order.CreatedAt), ct);
 
     return Results.Created($"/orders/{order.Id}", MapToDetail(order));
 });
