@@ -58,6 +58,7 @@ public sealed class KitchenOrderWorker(
         };
 
         await channel.QueueDeclareAsync(MessagingConstants.KitchenOrderQueue, durable: true, exclusive: false, autoDelete: false, arguments: queueArgs, cancellationToken: ct);
+        await channel.ExchangeDeclareAsync(MessagingConstants.OrderEventsExchange, ExchangeType.Topic, durable: true, cancellationToken: ct);
 
         // Prefetch 1 with manual ACK enforces sequential FIFO processing per worker and prevents message loss on crash.
         await channel.BasicQosAsync(prefetchSize: 0, prefetchCount: 1, global: false, cancellationToken: ct);
@@ -86,7 +87,7 @@ public sealed class KitchenOrderWorker(
 
             try
             {
-                await ProcessOrderAsync(message, ct);
+                await ProcessOrderAsync(channel, message, ct);
                 await channel.BasicAckAsync(ea.DeliveryTag, multiple: false, cancellationToken: ct);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -119,7 +120,7 @@ public sealed class KitchenOrderWorker(
         await disconnectTcs.Task;
     }
 
-    private async Task ProcessOrderAsync(OrderQueuedMessage message, CancellationToken ct)
+    private async Task ProcessOrderAsync(IChannel channel, OrderQueuedMessage message, CancellationToken ct)
     {
         using var scope = scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -155,6 +156,11 @@ public sealed class KitchenOrderWorker(
         });
         await db.SaveChangesAsync(ct);
 
+        await PublishStatusChangedAsync(
+            channel,
+            new OrderStatusChangedEvent(order.Id, order.OrderCode, order.CustomerName, OrderStatus.Preparing, "Kitchen started preparing", startedAt),
+            ct);
+
         var minPrep = int.TryParse(config["Kitchen:MinPrepSeconds"], out var minVal) ? minVal : 3;
         var maxPrep = int.TryParse(config["Kitchen:MaxPrepSeconds"], out var maxVal) ? maxVal : 10;
         var rawPrep = order.Items.Sum(i => i.MenuItem.PrepTimeSeconds);
@@ -176,6 +182,32 @@ public sealed class KitchenOrderWorker(
         });
         await db.SaveChangesAsync(ct);
 
+        await PublishStatusChangedAsync(
+            channel,
+            new OrderStatusChangedEvent(order.Id, order.OrderCode, order.CustomerName, OrderStatus.Ready, "Order is ready", completedAt),
+            ct);
+
         logger.LogInformation("Order {OrderCode} is Ready", order.OrderCode);
+    }
+
+    private async Task PublishStatusChangedAsync(IChannel channel, OrderStatusChangedEvent evt, CancellationToken ct)
+    {
+        var body = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(evt));
+        var routingKey = MessagingConstants.StatusRoutingKey(evt.Status);
+        var props = new BasicProperties
+        {
+            Persistent = true,
+            ContentType = "application/json"
+        };
+
+        await channel.BasicPublishAsync(
+            exchange: MessagingConstants.OrderEventsExchange,
+            routingKey: routingKey,
+            mandatory: false,
+            basicProperties: props,
+            body: body,
+            cancellationToken: ct);
+
+        logger.LogInformation("Published {RoutingKey} for order {OrderCode}", routingKey, evt.OrderCode);
     }
 }

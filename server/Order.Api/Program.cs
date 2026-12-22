@@ -123,6 +123,9 @@ app.MapPost("/orders", async (CreateOrderRequest request, AppDbContext db, Order
     await queuePublisher.EnqueueOrderAsync(
         new OrderQueuedMessage(order.Id, order.OrderCode, order.CustomerName, order.CreatedAt), ct);
 
+    await queuePublisher.PublishStatusChangedAsync(
+        new OrderStatusChangedEvent(order.Id, order.OrderCode, order.CustomerName, OrderStatus.Pending, "Order queued for kitchen", order.CreatedAt), ct);
+
     return Results.Created($"/orders/{order.Id}", MapToDetail(order));
 });
 
@@ -166,7 +169,7 @@ app.MapGet("/orders/{id:guid}", async (Guid id, AppDbContext db, CancellationTok
     return order is null ? Results.NotFound(new { error = "Order not found." }) : Results.Ok(MapToDetail(order));
 });
 
-app.MapPatch("/orders/{id:guid}/cancel", async (Guid id, AppDbContext db, CancellationToken ct) =>
+app.MapPatch("/orders/{id:guid}/cancel", async (Guid id, AppDbContext db, OrderQueuePublisher queuePublisher, CancellationToken ct) =>
 {
     var order = await db.Orders
         .Include(o => o.Items)
@@ -193,6 +196,9 @@ app.MapPatch("/orders/{id:guid}/cancel", async (Guid id, AppDbContext db, Cancel
     });
 
     await db.SaveChangesAsync(ct);
+
+    await queuePublisher.PublishStatusChangedAsync(
+        new OrderStatusChangedEvent(order.Id, order.OrderCode, order.CustomerName, OrderStatus.Cancelled, "Cancelled by customer", now), ct);
 
     return Results.Ok(MapToDetail(order));
 });

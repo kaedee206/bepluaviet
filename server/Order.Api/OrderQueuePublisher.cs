@@ -55,6 +55,7 @@ public sealed class OrderQueuePublisher(IConfiguration config, ILogger<OrderQueu
         };
 
         await channel.QueueDeclareAsync(MessagingConstants.KitchenOrderQueue, durable: true, exclusive: false, autoDelete: false, arguments: args, cancellationToken: ct);
+        await channel.ExchangeDeclareAsync(MessagingConstants.OrderEventsExchange, ExchangeType.Topic, durable: true, cancellationToken: ct);
     }
 
     public async Task EnqueueOrderAsync(OrderQueuedMessage message, CancellationToken ct = default)
@@ -78,6 +79,31 @@ public sealed class OrderQueuePublisher(IConfiguration config, ILogger<OrderQueu
             cancellationToken: ct);
 
         logger.LogInformation("Queued order {OrderCode} ({OrderId}) for kitchen", message.OrderCode, message.OrderId);
+    }
+
+    public async Task PublishStatusChangedAsync(OrderStatusChangedEvent evt, CancellationToken ct = default)
+    {
+        var connection = await GetConnectionAsync(ct);
+        await using var channel = await connection.CreateChannelAsync(cancellationToken: ct);
+
+        var body = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(evt));
+        var routingKey = MessagingConstants.StatusRoutingKey(evt.Status);
+        var props = new BasicProperties
+        {
+            Persistent = true,
+            ContentType = "application/json"
+        };
+
+        // Publish to topic exchange using order.status.<state> so subscribers can filter by status or subscribe to all.
+        await channel.BasicPublishAsync(
+            exchange: MessagingConstants.OrderEventsExchange,
+            routingKey: routingKey,
+            mandatory: false,
+            basicProperties: props,
+            body: body,
+            cancellationToken: ct);
+
+        logger.LogInformation("Published {RoutingKey} for order {OrderCode}", routingKey, evt.OrderCode);
     }
 
     public async ValueTask DisposeAsync()
