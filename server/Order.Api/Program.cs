@@ -19,7 +19,21 @@ app.UseCors();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    await MenuSeeder.InitializeAsync(db);
+    var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("Startup");
+
+    for (var attempt = 1; attempt <= 5; attempt++)
+    {
+        try
+        {
+            await MenuSeeder.InitializeAsync(db);
+            break;
+        }
+        catch (Exception ex) when (attempt < 5)
+        {
+            logger.LogWarning(ex, "Database not ready (attempt {Attempt}/5). Retrying...", attempt);
+            await Task.Delay(TimeSpan.FromSeconds(2));
+        }
+    }
 }
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "order-api" }));
@@ -186,7 +200,7 @@ app.MapPatch("/orders/{id:guid}/cancel", async (Guid id, AppDbContext db, OrderQ
     var now = DateTime.UtcNow;
     order.Status = OrderStatus.Cancelled;
     order.UpdatedAt = now;
-    order.StatusHistories.Add(new OrderStatusHistory
+    db.OrderStatusHistories.Add(new OrderStatusHistory
     {
         Id = Guid.NewGuid(),
         OrderId = order.Id,
