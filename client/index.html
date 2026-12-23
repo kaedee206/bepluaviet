@@ -3,139 +3,174 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>He thong Dat mon &amp; Xu ly Bep</title>
-  <link rel="stylesheet" href="styles.css" />
+  <title>Bếp Lửa Việt — Đặt Món &amp; Điều Phối Bếp</title>
+  <link rel="stylesheet" href="styles.css?v=2" />
 </head>
 <body>
   <header class="topbar">
-    <h1>Dat Mon &amp; Theo Doi Don Bep</h1>
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/>
+          <line x1="6" y1="17" x2="18" y2="17"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Bếp Lửa Việt</h1>
+        <p class="brand-sub">Quầy gọi món &amp; hệ thống điều phối bếp thời gian thực</p>
+      </div>
+    </div>
+
     <div class="topbar-right">
-      <nav class="tabs">
-        <button id="tab-order" class="tab active" type="button">Dat mon &amp; Don hang</button>
-        <button id="tab-kitchen" class="tab" type="button">Bang trang thai Bep</button>
+      <nav class="tabs" aria-label="Chế độ hiển thị">
+        <button id="tab-order" class="tab active" type="button">Quầy đặt món</button>
+        <button id="tab-kitchen" class="tab" type="button">Màn hình bếp (KDS)</button>
       </nav>
-      <span id="ws-status" class="ws-badge disconnected">Realtime: Dang ket noi...</span>
+      <span id="ws-status" class="ws-badge disconnected" role="status" aria-live="polite">Đang kết nối...</span>
     </div>
   </header>
 
   <main class="container">
     <section id="view-order">
-      <div class="grid-2">
+      <div class="split-menu">
         <div class="panel">
           <div class="panel-header">
-            <h2>Thuc don</h2>
-            <select id="category-filter">
-              <option value="">Tat ca danh muc</option>
-              <option value="Main">Main</option>
-              <option value="Side">Side</option>
-              <option value="Drink">Drink</option>
-            </select>
+            <div>
+              <h2>Thực đơn hôm nay</h2>
+              <p class="sub">Chọn món để thêm vào phiếu gọi gửi thẳng xuống bếp</p>
+            </div>
+            <div id="category-tabs" class="filter-group" role="group" aria-label="Lọc danh mục">
+              <button type="button" class="filter-btn active" data-cat="">Tất cả</button>
+              <button type="button" class="filter-btn" data-cat="Main">Món chính</button>
+              <button type="button" class="filter-btn" data-cat="Side">Món phụ</button>
+              <button type="button" class="filter-btn" data-cat="Drink">Đồ uống</button>
+            </div>
           </div>
-          <table class="table">
-            <thead>
-              <tr>
-                <th>Mon an</th>
-                <th>Gia</th>
-                <th>Che bien</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody id="menu-body"></tbody>
-          </table>
+          <div id="menu-grid" class="menu-grid"></div>
         </div>
 
-        <div class="panel">
-          <h2>Tao don dat mon</h2>
+        <aside class="panel ticket-panel">
+          <div class="ticket-head">
+            <h2>Phiếu gọi món</h2>
+            <span id="cart-count" class="ticket-count">0 món</span>
+          </div>
+
           <form id="order-form" class="form">
             <label>
-              Ten khach hang *
-              <input id="customer-name" type="text" required placeholder="VD: Nguyen Van A" />
+              Tên khách hàng / Số bàn *
+              <input id="customer-name" type="text" required placeholder="VD: Bàn 04 - Minh Anh" />
             </label>
-            <label>
-              So dien thoai
-              <input id="customer-phone" type="text" placeholder="Tuy chon" />
-            </label>
-            <label>
-              Ghi chu
-              <input id="order-note" type="text" placeholder="VD: It cay, khong hanh" />
-            </label>
-
-            <div class="cart-box">
-              <h3>Gio hang</h3>
-              <ul id="cart-list" class="cart-list"></ul>
-              <div class="cart-total">Tong tien: <strong id="cart-total">0 d</strong></div>
+            <div class="form-row">
+              <label>
+                Số điện thoại
+                <input id="customer-phone" type="text" placeholder="Tuỳ chọn" />
+              </label>
+              <label>
+                Ghi chú bếp
+                <input id="order-note" type="text" placeholder="VD: Ít cay, không hành" />
+              </label>
             </div>
 
-            <div id="form-error" class="error-msg" hidden></div>
-            <button type="submit" class="btn primary">Gui don dat mon</button>
+            <div class="receipt-divider">Chi tiết món chọn</div>
+            <ul id="cart-list" class="cart-list"></ul>
+
+            <div class="cart-summary">
+              <span>Tổng tạm tính</span>
+              <strong id="cart-total">0 ₫</strong>
+            </div>
+
+            <div id="form-error" class="error-msg" role="alert" hidden></div>
+            <button type="submit" class="btn primary full">Gửi phiếu xuống bếp</button>
           </form>
-        </div>
+        </aside>
       </div>
 
-      <div class="grid-2">
+      <div class="split-orders">
         <div class="panel">
           <div class="panel-header">
-            <h2>Danh sach don hang</h2>
+            <div>
+              <h2>Danh sách phiếu đơn</h2>
+              <p class="sub">Bấm vào từng phiếu để xem món và tiến độ chế biến</p>
+            </div>
             <div class="toolbar">
-              <select id="status-filter">
-                <option value="">Tat ca trang thai</option>
-                <option value="Pending">Pending</option>
-                <option value="Preparing">Preparing</option>
-                <option value="Ready">Ready</option>
-                <option value="Cancelled">Cancelled</option>
+              <select id="status-filter" aria-label="Lọc trạng thái">
+                <option value="">Tất cả trạng thái</option>
+                <option value="Pending">Chờ bếp (Pending)</option>
+                <option value="Preparing">Đang nấu (Preparing)</option>
+                <option value="Ready">Sẵn sàng (Ready)</option>
+                <option value="Cancelled">Đã huỷ (Cancelled)</option>
               </select>
-              <button id="refresh-orders" type="button" class="btn">Tai lai</button>
+              <button id="refresh-orders" type="button" class="btn">Làm mới</button>
             </div>
           </div>
-          <table class="table">
-            <thead>
-              <tr>
-                <th>Ma don</th>
-                <th>Khach hang</th>
-                <th>So mon</th>
-                <th>Trang thai</th>
-                <th>Luc dat</th>
-              </tr>
-            </thead>
-            <tbody id="orders-body"></tbody>
-          </table>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Mã phiếu</th>
+                  <th>Khách / Bàn</th>
+                  <th>SL</th>
+                  <th>Trạng thái</th>
+                  <th>Giờ gọi</th>
+                </tr>
+              </thead>
+              <tbody id="orders-body"></tbody>
+            </table>
+          </div>
         </div>
 
-        <div class="panel">
-          <h2>Chi tiet don hang</h2>
-          <div id="order-detail" class="empty">Chon mot don trong danh sach de xem chi tiet.</div>
+        <div class="panel detail-panel">
+          <h2>Theo dõi phiếu đơn</h2>
+          <div id="order-detail" class="empty">Chưa có phiếu đơn nào. Hãy tạo đơn từ thực đơn phía trên.</div>
 
-          <div class="log-box">
-            <h3>Thong bao Realtime</h3>
-            <ul id="realtime-log" class="log-list"></ul>
-          </div>
+          <div class="receipt-divider">Nhật ký bếp trực tiếp</div>
+          <ul id="realtime-log" class="log-list">
+            <li class="empty">Đang lắng nghe sự kiện cập nhật từ bếp...</li>
+          </ul>
         </div>
       </div>
     </section>
 
     <section id="view-kitchen" hidden>
-      <div class="board">
-        <div class="board-col">
-          <h3>Pending</h3>
-          <div id="col-Pending" class="board-list"></div>
+      <div class="kds-frame">
+        <div class="kds-bar">
+          <div>
+            <h2>Màn hình điều phối bếp (KDS)</h2>
+            <p class="kds-sub">Đơn xử lý tuần tự theo hàng đợi FIFO và tự động đồng bộ trạng thái</p>
+          </div>
+          <div class="kds-stats">
+            <span class="kds-pill status-Pending">Chờ bếp: <strong id="count-Pending">0</strong></span>
+            <span class="kds-pill status-Preparing">Đang nấu: <strong id="count-Preparing">0</strong></span>
+            <span class="kds-pill status-Ready">Sẵn sàng: <strong id="count-Ready">0</strong></span>
+            <span class="kds-pill status-Cancelled">Đã huỷ: <strong id="count-Cancelled">0</strong></span>
+          </div>
         </div>
-        <div class="board-col">
-          <h3>Preparing</h3>
-          <div id="col-Preparing" class="board-list"></div>
-        </div>
-        <div class="board-col">
-          <h3>Ready</h3>
-          <div id="col-Ready" class="board-list"></div>
-        </div>
-        <div class="board-col">
-          <h3>Cancelled</h3>
-          <div id="col-Cancelled" class="board-list"></div>
+
+        <div class="board">
+          <div class="board-col col-Pending">
+            <h3>Chờ bếp <span>Pending</span></h3>
+            <div id="col-Pending" class="board-list"></div>
+          </div>
+          <div class="board-col col-Preparing">
+            <h3>Đang chế biến <span>Preparing</span></h3>
+            <div id="col-Preparing" class="board-list"></div>
+          </div>
+          <div class="board-col col-Ready">
+            <h3>Sẵn sàng phục vụ <span>Ready</span></h3>
+            <div id="col-Ready" class="board-list"></div>
+          </div>
+          <div class="board-col col-Cancelled">
+            <h3>Đã huỷ <span>Cancelled</span></h3>
+            <div id="col-Cancelled" class="board-list"></div>
+          </div>
         </div>
       </div>
     </section>
   </main>
 
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
   <script src="vendor/signalr.min.js"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>
