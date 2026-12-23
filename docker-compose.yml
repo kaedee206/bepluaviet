@@ -1,0 +1,102 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: foodorder-postgres
+    environment:
+      POSTGRES_DB: foodorder
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d foodorder"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: foodorder-rabbitmq
+    hostname: rabbitmq
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_MGMT_PORT:-15672}:15672"
+    healthcheck:
+      # Run via gosu as rabbitmq user so early checks never create a root-owned .erlang.cookie.
+      test: ["CMD", "gosu", "rabbitmq", "/opt/rabbitmq/sbin/rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 15s
+      start_period: 20s
+      retries: 10
+
+  order-api:
+    build:
+      context: ./server
+      dockerfile: Order.Api/Dockerfile
+    container_name: foodorder-order-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Default: "Host=postgres;Port=5432;Database=foodorder;Username=postgres;Password=postgres"
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Port: 5672
+      RabbitMq__Username: guest
+      RabbitMq__Password: guest
+    ports:
+      - "${ORDER_API_PORT:-5101}:8080"
+
+  kitchen-worker:
+    build:
+      context: ./server
+      dockerfile: Kitchen.Worker/Dockerfile
+    container_name: foodorder-kitchen-worker
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      order-api:
+        condition: service_started
+    environment:
+      ConnectionStrings__Default: "Host=postgres;Port=5432;Database=foodorder;Username=postgres;Password=postgres"
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Port: 5672
+      RabbitMq__Username: guest
+      RabbitMq__Password: guest
+      Kitchen__MinPrepSeconds: 3
+      Kitchen__MaxPrepSeconds: 8
+
+  notification-service:
+    build:
+      context: ./server
+      dockerfile: Notification.Service/Dockerfile
+    container_name: foodorder-notification-service
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Port: 5672
+      RabbitMq__Username: guest
+      RabbitMq__Password: guest
+    ports:
+      - "${NOTIFICATION_PORT:-5102}:8080"
+
+  client-web:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: foodorder-client-web
+    depends_on:
+      - order-api
+      - notification-service
+    ports:
+      - "${WEB_PORT:-8090}:80"
+
+volumes:
+  pgdata:
